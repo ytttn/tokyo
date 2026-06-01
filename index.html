@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>東京回憶 Tokyo Memories</title>
+    <style>
+        /* === 基礎佈局與配色 (稍作微調搭配東京氛圍) === */
+        body {
+            background: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.5)), url('bg.jpg') center/cover fixed;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            margin: 0;
+            padding: 20px 10px;
+            display: flex;
+            justify-content: center;
+        }
+        .phone-container {
+            width: 100%;
+            max-width: 450px;
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 20px;
+            box-sizing: border-box;
+        }
+        
+        /* === 頁首與按鈕 === */
+        .header-section { display: flex; justify-content: space-between; align-items: center; color: white; margin-bottom: 25px; }
+        .header-title h2 { margin: 0; font-size: 20px; letter-spacing: 1px; }
+        .header-title p { margin: 5px 0 0 0; font-size: 13px; opacity: 0.8; }
+        .avatar { width: 50px; height: 50px; border-radius: 50%; border: 2px solid white; background: url('https://via.placeholder.com/50') center/cover; }
+        
+        .tab-menu { display: flex; gap: 8px; margin-bottom: 25px; }
+        .tab-item {
+            flex: 1; padding: 10px 0; text-align: center; color: white;
+            background: rgba(255, 255, 255, 0.15); border-radius: 10px;
+            font-size: 14px; cursor: pointer; transition: 0.3s;
+        }
+        .tab-item.active { background: white; color: #4a536b; font-weight: bold; }
+
+        /* === 分頁顯示控制 === */
+        .page-content { display: none; }
+        .page-content.active { display: block; }
+
+        /* === (1) 行程專屬樣式 === */
+        .day-card { background: white; border-radius: 15px; padding: 15px; margin-bottom: 15px; cursor: pointer; display: block; }
+        .day-header { display: flex; align-items: center; }
+        .date-box { background: #4a536b; color: white; padding: 8px 12px; border-radius: 8px; text-align: center; font-size: 13px; font-weight: bold; line-height: 1.3; min-width: 30px; }
+        .trip-content { flex: 1; margin: 0 15px; font-size: 15px; font-weight: bold; color: #333; }
+        .weather-box { text-align: center; font-size: 12px; color: #666; min-width: 40px; border-left: 1px solid #eee; padding-left: 10px; }
+        
+        .day-detail { display: none; margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee; }
+        .day-card.open .day-detail { display: block; }
+        .timeline { display: flex; margin-bottom: 15px; }
+        .time-box { width: 45px; font-size: 13px; color: #4a536b; font-weight: bold; }
+        .event-box { flex: 1; border-left: 2px solid #4a536b; padding-left: 15px; margin-left: 5px; font-size: 14px; }
+        .event-box h4 { margin: 0 0 5px 0; color: #333; font-size: 15px;}
+        .event-box p { margin: 0; color: #666; font-size: 13px; line-height: 1.4; }
+        .event-box .highlight { display: inline-block; background: #fff3cd; color: #856404; font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-top: 4px; }
+
+        /* === (2) 票券專屬樣式 === */
+        .ticket-card { background: white; border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .ticket-badge { display: inline-block; background: #eef0f6; color: #99e2d8; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 6px; margin-bottom: 10px; }
+        .flight-info { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+        .airport { text-align: center; flex: 1; }
+        .airport h4 { margin: 0; font-size: 24px; color: #333; }
+        .airport p { margin: 4px 0 0 0; font-size: 12px; color: #888; }
+        .time { font-size: 14px; font-weight: bold; color: #4a536b; margin-top: 2px; }
+        .flight-arrow { flex: 1; text-align: center; position: relative; color: #b0b5c9; font-size: 12px; font-weight: bold; }
+        .flight-arrow::after { content: ""; display: block; height: 2px; background: dashed #cbd0e1; margin-top: 4px; }
+        .ticket-meta { margin-top: 12px; padding-top: 12px; border-top: 1px solid #eee; font-size: 13px; color: #666; display: flex; justify-content: space-between; }
+
+        /* === (3) 住宿專屬樣式 === */
+        .hotel-card { background: white; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .hotel-title { font-size: 18px; font-weight: bold; color: #333; margin: 0 0 8px 0; }
+        .hotel-tag { display: inline-block; background: #eef2ff; color: #4f46e5; font-size: 12px; font-weight: bold; padding: 4px 8px; border-radius: 6px; margin-bottom: 15px; }
+        .hotel-info-row { display: flex; margin-bottom: 10px; font-size: 14px; line-height: 1.4; }
+        .info-label { color: #888; min-width: 70px; font-weight: bold; }
+        .info-value { color: #333; flex: 1; }
+        .map-btn-group { display: flex; gap: 10px; margin-top: 20px; }
+        .map-btn { flex: 1; text-align: center; padding: 12px 0; border-radius: 10px; text-decoration: none; font-size: 14px; font-weight: bold; transition: 0.2s; }
+        .btn-google { background-color: #f1f3f4; color: #4a536b; border: 1px solid #dadce0; }
+
+        /* === (4) 購物專屬樣式 === */
+        .shopping-container { background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .sub-tabs { display: flex; padding: 10px 10px 0 10px; border-bottom: 1px solid #f0f0f0; }
+        .sub-tab { flex: 1; text-align: center; padding: 12px 0; font-size: 13px; color: #666; cursor: pointer; font-weight: bold; transition: 0.2s; border-radius: 8px 8px 0 0; }
+        .sub-tab.active { background: #4a536b; color: white; }
+        .shopping-content { padding: 20px; }
+        .shopping-title { font-size: 15px; font-weight: bold; color: #4a536b; margin: 0 0 15px 0; letter-spacing: 1px; }
+        
+        .shopping-list-container { display: none; flex-direction: column; gap: 12px; margin-bottom: 25px; }
+        .shopping-list-container.active { display: flex; }
+        
+        .shopping-item { display: flex; align-items: center; border: 1px solid #eee; border-radius: 10px; padding: 15px; cursor: pointer; transition: 0.2s; }
+        .shopping-item .checkbox { width: 18px; height: 18px; border: 2px solid #aeb4c9; border-radius: 4px; margin-right: 15px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+        .shopping-item .item-text { flex: 1; overflow: hidden; }
+        .shopping-item .item-text h4 { margin: 0 0 4px 0; font-size: 14px; color: #333; transition: 0.2s; }
+        .shopping-item .item-text p { margin: 0; font-size: 12px; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        .delete-btn { background: none; border: none; color: #ff6b6b; font-size: 16px; font-weight: bold; cursor: pointer; padding: 5px; margin-left: 10px; display: flex; align-items: center; justify-content: center; }
+        
+        .shopping-item.checked .checkbox { background: #4a536b; border-color: #4a536b; }
+        .shopping-item.checked .checkbox::after { content: "✔"; color: white; font-size: 12px; }
+        .shopping-item.checked .item-text h4 { text-decoration: line-through; color: #999; }
+        
+        .add-item-box { display: flex; gap: 10px; border-top: 1px solid #eee; padding-top: 20px; }
+        .add-item-input { flex: 1; padding: 12px 15px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 13px; outline: none; background: #fafafa; }
+        .add-item-input:focus { border-color: #4a536b; }
+        .add-item-btn { background: #4a536b; color: white; border: none; border-radius: 8px; width: 45px; font-size: 20px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+<div class="phone-container">
+    <div class="header-section">
+        <div class="header-title">
+            <h2>Tokyo Memories</h2>
+            <p>2026.06.17 - 06.21 5 DAYS TRIP</p>
+        </div>
+        <div class="avatar"></div>
+    </div>
+
+    <div class="tab-menu">
+        <div class="tab-item active" onclick="switchPage('page-trip', this)">行程</div>
+        <div class="tab-item" onclick="switchPage('page-tickets', this)">票券</div>
+        <div class="tab-item" onclick="switchPage('page-hotel', this)">住宿</div>
+        <div class="tab-item" onclick="switchPage('page-shopping', this)">購物</div>
+    </div>
+
+    <div id="page-trip" class="page-content active">
+        <div class="day-card" onclick="this.classList.toggle('open')">
+            <div class="day-header">
+                <div class="date-box">三<br>17</div>
+                <div class="trip-content">DAY 1 抵達東京 ➔ 新宿敘敘苑</div>
+                <div class="weather-box">☔<br>23°C</div>
+            </div>
+            <div class="day-detail">
+                 <div class="timeline">
+                    <div class="time-box">16:30</div>
+                    <div class="event-box">
+                         <h4>抵達成田機場 T2</h4>
+                        <p>入境＋領行李約 45 分鐘</p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">17:01</div>
+                    <div class="event-box">
+                        <h4>搭乘 N’EX 40號直達新宿</h4>
+                        <p>直達新宿南口 (¥3,250 / 83分鐘)<br>18:30 抵達辦理 Check-in</p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">19:00</div>
+                    <div class="event-box">
+                        <h4>晚餐：敘敘苑 (已訂位)</h4>
+                        <p>新宿中央東口店<br><span class="highlight">備註：點鹽醬豬肋肉/豬頸肉需獨立烤網</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="day-card" onclick="this.classList.toggle('open')">
+            <div class="day-header">
+                <div class="date-box">四<br>18</div>
+                <div class="trip-content">DAY 2 鎌倉江之島 ➔ 伊勢丹血拼</div>
+                <div class="weather-box">⛅<br>25°C</div>
+            </div>
+            <div class="day-detail">
+                <div class="timeline">
+                    <div class="time-box">07:30</div>
+                    <div class="event-box">
+                        <h4>早餐：Blue Bottle & 飯糰</h4>
+                        <p>外帶熱拿鐵、菊太屋米穀店飯糰，搭 JR 前往大船站</p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">09:25</div>
+                    <div class="event-box">
+                        <h4>鎌倉高校前站</h4>
+                        <p>櫻木平交道 (隱藏版人少海景位)</p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">10:20</div>
+                    <div class="event-box">
+                        <h4>江之島巡禮</h4>
+                        <p>搭弁天丸觀光船 ➔ 11:15 海蠟燭展望台 ➔ 12:15 吻仔魚丼飯午餐</p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">13:30</div>
+                    <div class="event-box">
+                        <h4>鎌倉小町通</h4>
+                        <p>銀座 篝 雞白湯拉麵 ➔ Giraffa 起司咖哩麵包 ➔ 返新宿</p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">17:15</div>
+                    <div class="event-box">
+                        <h4>新宿伊勢丹大採購</h4>
+                        <p>本館/男士館巡禮<br><span class="highlight">⚠️ 19:15前至本館6F辦理退稅</span></p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">19:45</div>
+                    <div class="event-box">
+                        <h4>晚餐：AFURI 拉麵</h4>
+                        <p>新宿 LUMINE 1 店 B2F (柚子鹽拉麵)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="day-card" onclick="this.classList.toggle('open')">
+            <div class="day-header">
+                <div class="date-box">五<br>19</div>
+                <div class="trip-content">DAY 3 水獺互動 ➔ 原宿青山逛街</div>
+                <div class="weather-box">⛅<br>26°C</div>
+            </div>
+            <div class="day-detail">
+                <div class="timeline">
+                    <div class="time-box">09:00</div>
+                    <div class="event-box">
+                        <h4>明治神宮</h4>
+                        <p>早晨散步芬多精</p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">10:30</div>
+                    <div class="event-box">
+                        <h4>若林の家 水獺互動</h4>
+                        <p>需預約 (50分鐘方案 ¥2,400)</p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">11:30</div>
+                    <div class="event-box">
+                        <h4>原宿/表參道/青山</h4>
+                        <p>Supreme, BAPE, Acne Studios, 川久保玲, CHROME HEARTS (12:00開)</p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">17:00</div>
+                    <div class="event-box">
+                        <h4>SHIBUYA SKY (夕陽夜景)</h4>
+                        <p><span class="highlight">⚠️ 需14天前午夜搶票</span><br>18:00 搭 JR 返新宿放戰利品</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="day-card" onclick="this.classList.toggle('open')">
+            <div class="day-header">
+                <div class="date-box">六<br>20</div>
+                <div class="trip-content">DAY 4 築地海鮮 ➔ 銀座封街</div>
+                <div class="weather-box">☀️<br>27°C</div>
+            </div>
+            <div class="day-detail">
+                <div class="timeline">
+                    <div class="time-box">08:00</div>
+                    <div class="event-box">
+                        <h4>築地場外市場</h4>
+                        <p>現烤海鮮、玉子燒當早餐</p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">10:15</div>
+                    <div class="event-box">
+                        <h4>銀座購物 & 步行者天國</h4>
+                        <p>Uniqlo旗艦店、無印良品、中古精品挖寶<br><span class="highlight">週六限定封街 12:00-17:00</span></p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">17:00</div>
+                    <div class="event-box">
+                        <h4>晚餐：山笑ふ 銀座店</h4>
+                        <p>個人黑毛和牛壽喜燒一人鍋</p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">19:15</div>
+                    <div class="event-box">
+                        <h4>Bic Camera 新宿東口</h4>
+                        <p>藥妝、食品、美容家電免稅打包</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="day-card" onclick="this.classList.toggle('open')">
+            <div class="day-header">
+                <div class="date-box">日<br>21</div>
+                <div class="trip-content">DAY 5 夾娃娃 ➔ 前往機場</div>
+                <div class="weather-box">☔<br>24°C</div>
+            </div>
+            <div class="day-detail">
+                <div class="timeline">
+                    <div class="time-box">10:00</div>
+                    <div class="event-box">
+                        <h4>退房與夾娃娃</h4>
+                        <p>行李寄存，前往 TAITO STATION 新宿南口店挑戰</p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">13:00</div>
+                    <div class="event-box">
+                        <h4>搭乘利木津巴士</h4>
+                        <p>飯店門口直達成田 T2 (約 80-100 分鐘)</p>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="time-box">15:00</div>
+                    <div class="event-box">
+                        <h4>抵達機場</h4>
+                        <p>最後伴手禮採買，17:40 飛機起飛返回台灣</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-tickets" class="page-content">
+        <div class="ticket-card">
+            <div>
+                <span class="ticket-badge" style="background: #e3f2fd; color: #0d47a1;">DEPARTURE ➔ 去程</span>
+                <span style="float: right; font-size: 13px; color: #666; font-weight: bold;">6月17日 (三)</span>
+            </div>
+            <div class="flight-info">
+                <div class="airport">
+                    <h4>TPE</h4>
+                    <p>台北桃園</p>
+                    <div class="time">12:10</div>
+                </div>
+                <div class="flight-arrow">
+                    <span style="color: #0d47a1;">Thai Lion Air</span>
+                    <span style="font-size: 11px; display:block; color:#999;">SL0394</span>
+                </div>
+                <div class="airport">
+                    <h4>NRT</h4>
+                    <p>成田機場 T2</p>
+                    <div class="time">16:30</div>
+                </div>
+            </div>
+            <div class="ticket-meta">
+                <span>5 Days Trip</span>
+                <span style="color: #2e7d32; font-weight: bold;">● 已確認</span>
+            </div>
+        </div>
+
+        <div class="ticket-card">
+            <div>
+                <span class="ticket-badge" style="background: #ffebee; color: #c62828;">RETURN ➔ 回程</span>
+                <span style="float: right; font-size: 13px; color: #666; font-weight: bold;">6月21日 (日)</span>
+            </div>
+            <div class="flight-info">
+                <div class="airport">
+                    <h4>NRT</h4>
+                    <p>成田機場 T2</p>
+                    <div class="time">17:40</div>
+                </div>
+                <div class="flight-arrow">
+                    <span style="color: #c62828;">Thai Lion Air</span>
+                    <span style="font-size: 11px; display:block; color:#999;">SL0395</span>
+                </div>
+                <div class="airport">
+                    <h4>TPE</h4>
+                    <p>台北桃園</p>
+                    <div class="time">20:40</div>
+                </div>
+            </div>
+            <div class="ticket-meta">
+                <span>行李限額確認中</span>
+                <span style="color: #2e7d32; font-weight: bold;">● 已確認</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-hotel" class="page-content">
+        <div class="hotel-card">
+            <div class="hotel-title">新宿燦路都廣場大飯店</div>
+            <span class="hotel-tag">🏡 Hotel Sunroute Plaza Shinjuku</span>
+
+            <div class="hotel-info-row">
+                <div class="info-label">入住日期</div>
+                <div class="info-value">6月17日 (三) 入住 ～ 6月21日 (日) 退房</div>
+            </div>
+            <div class="hotel-info-row">
+                <div class="info-label">優勢位置</div>
+                <div class="info-value">距離新宿站南口步行約 3 分鐘，利木津巴士可直達飯店門口。</div>
+            </div>
+            <div class="hotel-info-row">
+                <div class="info-label">日文地址</div>
+                <div class="info-value" style="user-select: all; background: #f8f9fa; padding: 4px 8px; border-radius: 4px;">東京都渋谷区代々木2-3-1</div>
+            </div>
+
+            <div class="map-btn-group">
+                <a href="https://www.google.com/maps/search/?api=1&query=5-22+Seongsuil-ro+4ga-gil,+Seoul" target="_blank" class="map-btn btn-google">開啟 Google 地圖</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-shopping" class="page-content">
+        <div class="shopping-container">
+            
+            <div class="sub-tabs">
+                <div class="sub-tab active" onclick="switchShoppingTab('精品服飾', 'tokyo-list-fashion', this)">精品服飾</div>
+                <div class="sub-tab" onclick="switchShoppingTab('美妝保養', 'tokyo-list-beauty', this)">美妝保養</div>
+                <div class="sub-tab" onclick="switchShoppingTab('伴手禮', 'tokyo-list-souvenir', this)">伴手禮</div>
+            </div>
+            
+            <div class="shopping-content">
+                <h3 class="shopping-title" id="shopping-title">精品服飾 CHECKLIST</h3>
+                
+                <div class="shopping-list-container active" id="tokyo-list-fashion">
+                    <div class="shopping-item" onclick="toggleCheck(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">
+                            <h4>Ami Paris / Maison Kitsuné</h4>
+                            <p>新宿伊勢丹本館 3F & 男士館 6F</p>
+                        </div>
+                        <button class="delete-btn" onclick="deleteShoppingItem(this, event)">✖</button>
+                    </div>
+                    <div class="shopping-item" onclick="toggleCheck(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">
+                            <h4>HOKA / Salomon</h4>
+                            <p>新宿伊勢丹男士館 6F 潮鞋</p>
+                        </div>
+                        <button class="delete-btn" onclick="deleteShoppingItem(this, event)">✖</button>
+                    </div>
+                    <div class="shopping-item" onclick="toggleCheck(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">
+                            <h4>CDG (川久保玲)</h4>
+                            <p>新宿伊勢丹本館 1F / 青山旗艦店</p>
+                        </div>
+                        <button class="delete-btn" onclick="deleteShoppingItem(this, event)">✖</button>
+                    </div>
+                    <div class="shopping-item" onclick="toggleCheck(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">
+                            <h4>CHROME HEARTS</h4>
+                            <p>原宿/青山 (12:00 開門)</p>
+                        </div>
+                        <button class="delete-btn" onclick="deleteShoppingItem(this, event)">✖</button>
+                    </div>
+                </div>
+
+                <div class="shopping-list-container" id="tokyo-list-beauty">
+                    <div class="shopping-item" onclick="toggleCheck(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">
+                            <h4>Clé de Peau Beauté (肌膚之鑰)</h4>
+                            <p>新宿伊勢丹本館 1F</p>
+                        </div>
+                        <button class="delete-btn" onclick="deleteShoppingItem(this, event)">✖</button>
+                    </div>
+                    <div class="shopping-item" onclick="toggleCheck(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">
+                            <h4>YSL Beauty / L'OCCITANE</h4>
+                            <p>新宿伊勢丹本館 1F</p>
+                        </div>
+                        <button class="delete-btn" onclick="deleteShoppingItem(this, event)">✖</button>
+                    </div>
+                    <div class="shopping-item" onclick="toggleCheck(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">
+                            <h4>Obagi</h4>
+                            <p>新宿伊勢丹本館 2F / Bic Camera 藥妝區</p>
+                        </div>
+                        <button class="delete-btn" onclick="deleteShoppingItem(this, event)">✖</button>
+                    </div>
+                </div>
+
+                <div class="shopping-list-container" id="tokyo-list-souvenir">
+                    <div class="shopping-item" onclick="toggleCheck(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">
+                            <h4>N.Y. CARAMEL SAND</h4>
+                            <p>焦糖夾心餅乾，機場或市區百貨</p>
+                        </div>
+                        <button class="delete-btn" onclick="deleteShoppingItem(this, event)">✖</button>
+                    </div>
+                    <div class="shopping-item" onclick="toggleCheck(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">
+                            <h4>PRESS BUTTER SAND</h4>
+                            <p>焦糖奶油夾心餅乾</p>
+                        </div>
+                        <button class="delete-btn" onclick="deleteShoppingItem(this, event)">✖</button>
+                    </div>
+                    <div class="shopping-item" onclick="toggleCheck(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">
+                            <h4>TOKYO BANANA / ROYCE'</h4>
+                            <p>成田機場免稅店最後補貨</p>
+                        </div>
+                        <button class="delete-btn" onclick="deleteShoppingItem(this, event)">✖</button>
+                    </div>
+                </div>
+
+                <div class="add-item-box">
+                    <input type="text" id="new-item-input" class="add-item-input" placeholder="新增至 精品服飾..." data-target="tokyo-list-fashion">
+                    <button class="add-item-btn" onclick="addNewShoppingItem()">+</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // 1. 主選單頁面切換
+    function switchPage(pageId, buttonElement) {
+        const pages = document.querySelectorAll('.page-content');
+        pages.forEach(page => page.classList.remove('active'));
+
+        const tabs = document.querySelectorAll('.tab-menu .tab-item');
+        tabs.forEach(tab => tab.classList.remove('active'));
+
+        document.getElementById(pageId).classList.add('active');
+        buttonElement.classList.add('active');
+    }
+
+    // 2. 購物子分類切換
+    function switchShoppingTab(categoryName, listId, tabElement) {
+        document.querySelectorAll('.sub-tab').forEach(tab => tab.classList.remove('active'));
+        tabElement.classList.add('active');
+
+        document.getElementById('shopping-title').innerText = categoryName + ' CHECKLIST';
+        const inputField = document.getElementById('new-item-input');
+        inputField.placeholder = '新增至 ' + categoryName + '...';
+        inputField.dataset.target = listId; 
+        
+        document.querySelectorAll('.shopping-list-container').forEach(list => list.classList.remove('active'));
+        document.getElementById(listId).classList.add('active');
+    }
+
+    // 3. 點擊完成打勾
+    function toggleCheck(itemElement) {
+        itemElement.classList.toggle('checked');
+        saveShoppingLists(); 
+    }
+
+    // 4. 新增購物項目功能
+    function addNewShoppingItem() {
+        const inputField = document.getElementById('new-item-input');
+        const itemName = inputField.value.trim();
+        const targetListId = inputField.dataset.target; 
+        
+        if (itemName !== "") {
+            const listContainer = document.getElementById(targetListId);
+            
+            const newItemHTML = `
+                <div class="shopping-item" onclick="toggleCheck(this)">
+                    <div class="checkbox"></div>
+                    <div class="item-text">
+                        <h4>${itemName}</h4>
+                        <p>自行新增的項目</p>
+                    </div>
+                    <button class="delete-btn" onclick="deleteShoppingItem(this, event)">✖</button>
+                </div>
+            `;
+            
+            listContainer.insertAdjacentHTML('beforeend', newItemHTML);
+            inputField.value = ""; 
+            saveShoppingLists(); 
+        }
+    }
+
+    // 5. 刪除購物項目功能
+    function deleteShoppingItem(btnElement, event) {
+        event.stopPropagation();
+        btnElement.closest('.shopping-item').remove();
+        saveShoppingLists();
+    }
+
+    // 6. 儲存東京專屬清單到 localStorage
+    function saveShoppingLists() {
+        const lists = ['tokyo-list-fashion', 'tokyo-list-beauty', 'tokyo-list-souvenir'];
+        lists.forEach(listId => {
+            const listContainer = document.getElementById(listId);
+            localStorage.setItem(listId, listContainer.innerHTML);
+        });
+    }
+
+    // 7. 載入東京專屬清單內容
+    function loadShoppingLists() {
+        const lists = ['tokyo-list-fashion', 'tokyo-list-beauty', 'tokyo-list-souvenir'];
+        lists.forEach(listId => {
+            const savedData = localStorage.getItem(listId);
+            if (savedData) {
+                document.getElementById(listId).innerHTML = savedData;
+            }
+        });
+    }
+
+    // 網頁開啟時，自動載入記憶庫資料
+    window.onload = function() {
+        loadShoppingLists();
+    };
+</script>
+
+</body>
+</html>
